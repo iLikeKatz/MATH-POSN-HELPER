@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math-Olympics-Reminder</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- KaTeX for LaTeX Math Rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" xintegrity="sha384-n8MVd4RsNIU0KOVEMckDpbDMBIZBulGFrCfsH3uDzVG6vtPQRJmb9sLBCDA3Mtan" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" xintegrity="sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzUOEleOLALmuqehneUG+vnGctmUb0ZY0l8" crossorigin="anonymous"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Custom styles */
+        body {
+            font-family: 'Sarabun', 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .katex-display {
+            margin: 0.5em 0;
+        }
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+        .card {
+            background-color: white;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            transition: all 0.3s ease-in-out;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #4338ca;
+        }
+        .btn-secondary {
+            background-color: #e5e7eb;
+            color: #374151;
+        }
+        .btn-secondary:hover {
+            background-color: #d1d5db;
+        }
+        .btn-danger {
+            background-color: #ef4444;
+            color: white;
+        }
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+        .latex-input {
+            width: 100%;
+            min-height: 120px;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            border: 1px solid #d1d5db;
+            font-family: monospace;
+        }
+        .preview-box {
+            min-height: 60px;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+        }
+        /* UPDATED: Added overflow-x to handle long equations */
+        .preview-box,
+        #current-problem-display,
+        .katex-preview {
+            overflow-x: auto; /* Allows horizontal scrolling for wide math equations */
+        }
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 1rem 2rem;
+            border-radius: 0.5rem;
+            color: white;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.5s, transform 0.5s;
+            pointer-events: none;
+        }
+        #toast.show {
+            opacity: 1;
+            transform: translate(-50%, -10px);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="main-container flex justify-between items-center py-4">
+            <h1 class="text-2xl font-bold text-indigo-600">
+                <span class="text-3xl">∑</span> Math-Olympics-Reminder
+            </h1>
+            <div id="auth-container">
+                <!-- Auth buttons will be injected here -->
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-container mt-8">
+        <div id="app-content" class="hidden">
+            <!-- Left Panel: Add/Edit Problem -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1 card p-6">
+                    <h2 class="text-xl font-bold mb-4">เพิ่มโจทย์ใหม่</h2>
+                    
+                    <!-- Problem Input -->
+                    <div class="mb-4">
+                        <label for="problem-input" class="block text-sm font-medium text-gray-700 mb-1">โจทย์ (ใช้ LaTeX)</label>
+                        <textarea id="problem-input" class="latex-input" placeholder="เช่น \frac{1}{2} + \frac{1}{3} = ?"></textarea>
+                        <div class="mt-2 text-sm text-gray-500">Live Preview:</div>
+                        <div id="problem-preview" class="preview-box"></div>
+                    </div>
+                    
+                    <!-- Solution Input -->
+                    <div class="mb-6">
+                        <label for="solution-input" class="block text-sm font-medium text-gray-700 mb-1">เฉลย (ใช้ LaTeX)</label>
+                        <textarea id="solution-input" class="latex-input" placeholder="เช่น \frac{5}{6}"></textarea>
+                        <div class="mt-2 text-sm text-gray-500">Live Preview:</div>
+                        <div id="solution-preview" class="preview-box"></div>
+                    </div>
+
+                    <button id="save-problem-btn" class="btn btn-primary w-full">บันทึกโจทย์</button>
+                </div>
+
+                <!-- Right Panel: Review & Problem List -->
+                <div class="lg:col-span-2">
+                    <!-- Review Section -->
+                    <div class="card p-6 mb-8">
+                        <h2 class="text-xl font-bold mb-4">ทบทวนโจทย์</h2>
+                        <div class="flex items-center space-x-4 mb-4">
+                            <button id="random-problem-btn" class="btn btn-primary">สุ่มโจทย์</button>
+                            <p class="text-gray-600">สุ่มโจทย์จากคลังของคุณเพื่อทบทวน</p>
+                        </div>
+                        <div id="review-area" class="hidden p-6 border border-indigo-200 bg-indigo-50 rounded-lg">
+                            <div id="current-problem-display" class="text-lg"></div>
+                            <div id="current-solution-display" class="hidden mt-4 p-4 bg-green-50 border border-green-200 rounded-md"></div>
+                            <button id="toggle-solution-btn" class="btn btn-secondary mt-4">แสดง/ซ่อนเฉลย</button>
+                        </div>
+                    </div>
+
+                    <!-- Problem List Section -->
+                    <div class="card p-6">
+                        <h2 class="text-xl font-bold mb-4">คลังโจทย์ของคุณ</h2>
+                        <div id="problem-list" class="space-y-4">
+                            <!-- Problems will be listed here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Login Prompt -->
+        <div id="login-prompt" class="text-center card p-12">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">ยินดีต้อนรับสู่ Math-Olympics-Reminder</h2>
+            <p class="text-gray-600 mb-6">กรุณาเข้าสู่ระบบด้วย Google เพื่อเริ่มบันทึกและทบทวนโจทย์คณิตศาสตร์ของคุณ</p>
+            <button id="login-btn" class="btn btn-primary inline-flex items-center space-x-2">
+                <svg class="w-5 h-5" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512"><path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 126 23.4 172.9 61.9l-76.2 64.5C308.6 106.5 280.2 96 248 96c-88.8 0-160.1 71.1-160.1 160s71.3 160 160.1 160c98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 26.9 3.9 41.4z"></path></svg>
+                <span>เข้าสู่ระบบด้วย Google</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast"></div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        // Import Firebase modules
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            onAuthStateChanged, 
+            GoogleAuthProvider, 
+            signInWithPopup, 
+            signOut,
+            signInWithCustomToken,
+            signInAnonymously
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            addDoc, 
+            query, 
+            onSnapshot, 
+            doc, 
+            deleteDoc,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Configuration ---
+        // These global variables are expected to be provided by the environment.
+        const firebaseConfig = typeof __firebase_config !== 'undefined' 
+            ? JSON.parse(__firebase_config)
+            : {
+                apiKey: "AIzaSyDZhmJ24Wj1g-582AvfbndtoUVMsqIiGv0", // Fallback for local dev
+                authDomain: "math-olympics-reminder.firebaseapp.com",
+                projectId: "math-olympics-reminder",
+                storageBucket: "math-olympics-reminder.firebasestorage.app",
+                messagingSenderId: "391733584479",
+                appId: "1:391733584479:web:a7aa2ff67d5b923902f1ea"
+            };
+        
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        // --- Initialize Firebase ---
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // --- Global State ---
+        let currentUser = null;
+        let problemsCache = [];
+        let unsubscribeFromProblems = null;
+
+        // --- UI Elements ---
+        const authContainer = document.getElementById('auth-container');
+        const loginPrompt = document.getElementById('login-prompt');
+        const appContent = document.getElementById('app-content');
+        const loginBtn = document.getElementById('login-btn');
+        
+        const problemInput = document.getElementById('problem-input');
+        const problemPreview = document.getElementById('problem-preview');
+        const solutionInput = document.getElementById('solution-input');
+        const solutionPreview = document.getElementById('solution-preview');
+        const saveProblemBtn = document.getElementById('save-problem-btn');
+
+        const problemList = document.getElementById('problem-list');
+        const randomProblemBtn = document.getElementById('random-problem-btn');
+        const reviewArea = document.getElementById('review-area');
+        const currentProblemDisplay = document.getElementById('current-problem-display');
+        const currentSolutionDisplay = document.getElementById('current-solution-display');
+        const toggleSolutionBtn = document.getElementById('toggle-solution-btn');
+        const toast = document.getElementById('toast');
+
+        // --- Toast Notification Function ---
+        function showToast(message, isError = false) {
+            toast.textContent = message;
+            toast.className = `show ${isError ? 'bg-red-500' : 'bg-green-500'}`;
+            setTimeout(() => {
+                toast.className = toast.className.replace('show', '');
+            }, 3000);
+        }
+
+        // --- LaTeX Rendering ---
+        function renderLatex(element, latexString) {
+            try {
+                if (latexString.trim() === '') {
+                    element.innerHTML = '';
+                    return;
+                }
+                katex.render(latexString, element, {
+                    throwOnError: false,
+                    displayMode: true
+                });
+            } catch (e) {
+                element.innerHTML = `<span class="text-red-500">Error in LaTeX: ${e.message}</span>`;
+            }
+        }
+
+        problemInput.addEventListener('input', () => renderLatex(problemPreview, problemInput.value));
+        solutionInput.addEventListener('input', () => renderLatex(solutionPreview, solutionInput.value));
+
+        // --- Authentication Logic ---
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                // User is signed in
+                currentUser = user;
+                updateUIForLoggedIn();
+                fetchProblems();
+            } else {
+                // User is signed out
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                     try {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                     } catch (error) {
+                        console.error("Custom token sign-in failed, signing in anonymously.", error);
+                        await signInAnonymously(auth);
+                     }
+                } else {
+                    // Fallback for local development or when no token is present
+                    currentUser = null;
+                    updateUIForLoggedOut();
+                    if (unsubscribeFromProblems) {
+                        unsubscribeFromProblems();
+                    }
+                }
+            }
+        });
+
+        loginBtn.addEventListener('click', () => {
+            const provider = new GoogleAuthProvider();
+            signInWithPopup(auth, provider)
+                .catch(error => {
+                    console.error("Login failed:", error);
+                    showToast(`Login failed: ${error.message}`, true);
+                });
+        });
+
+        function setupLogoutButton() {
+            const logoutBtn = document.getElementById('logout-btn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', () => {
+                    signOut(auth).catch(error => console.error("Logout failed:", error));
+                });
+            }
+        }
+
+        // --- UI Update Functions ---
+        function updateUIForLoggedIn() {
+            loginPrompt.classList.add('hidden');
+            appContent.classList.remove('hidden');
+            authContainer.innerHTML = `
+                <div class="flex items-center space-x-4">
+                    <img src="${currentUser.photoURL}" alt="User" class="w-10 h-10 rounded-full">
+                    <span class="font-medium text-gray-700 hidden sm:block">${currentUser.displayName}</span>
+                    <button id="logout-btn" class="btn btn-secondary">ออกจากระบบ</button>
+                </div>
+            `;
+            setupLogoutButton();
+        }
+
+        function updateUIForLoggedOut() {
+            loginPrompt.classList.remove('hidden');
+            appContent.classList.add('hidden');
+            authContainer.innerHTML = ''; // Clear auth container
+            problemList.innerHTML = '<p class="text-gray-500">กรุณาเข้าสู่ระบบเพื่อดูโจทย์ของคุณ</p>';
+        }
+
+        // --- Firestore Logic ---
+        function getProblemsCollectionRef() {
+            // Path: /artifacts/{appId}/users/{userId}/problems
+            return collection(db, 'artifacts', appId, 'users', currentUser.uid, 'problems');
+        }
+
+        saveProblemBtn.addEventListener('click', async () => {
+            const problemText = problemInput.value.trim();
+            const solutionText = solutionInput.value.trim();
+
+            if (!problemText || !solutionText) {
+                showToast("กรุณากรอกทั้งโจทย์และเฉลย", true);
+                return;
+            }
+
+            try {
+                await addDoc(getProblemsCollectionRef(), {
+                    problemText: problemText,
+                    solutionText: solutionText,
+                    createdAt: serverTimestamp()
+                });
+                showToast("บันทึกโจทย์เรียบร้อยแล้ว!");
+                problemInput.value = '';
+                solutionInput.value = '';
+                renderLatex(problemPreview, '');
+                renderLatex(solutionPreview, '');
+            } catch (error) {
+                console.error("Error adding document: ", error);
+                showToast("เกิดข้อผิดพลาดในการบันทึก", true);
+            }
+        });
+        
+        function fetchProblems() {
+            if (!currentUser) return;
+            
+            const q = query(getProblemsCollectionRef());
+            
+            unsubscribeFromProblems = onSnapshot(q, (querySnapshot) => {
+                problemsCache = [];
+                querySnapshot.forEach((doc) => {
+                    problemsCache.push({ id: doc.id, ...doc.data() });
+                });
+                // Sort by creation date, newest first
+                problemsCache.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                renderProblemList();
+            }, (error) => {
+                console.error("Error fetching problems:", error);
+                showToast("ไม่สามารถโหลดโจทย์ได้", true);
+            });
+        }
+
+        function renderProblemList() {
+            if (problemsCache.length === 0) {
+                problemList.innerHTML = '<p class="text-gray-500">ยังไม่มีโจทย์ในคลังของคุณ เริ่มเพิ่มโจทย์ได้เลย!</p>';
+                return;
+            }
+
+            problemList.innerHTML = '';
+            problemsCache.forEach((prob, index) => {
+                const problemEl = document.createElement('div');
+                problemEl.className = 'p-4 border rounded-lg flex justify-between items-start bg-white hover:bg-gray-50 transition-colors';
+                
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'flex-grow mr-4 cursor-pointer';
+                contentDiv.onclick = () => displayProblem(prob);
+
+                const problemTitle = document.createElement('p');
+                problemTitle.className = 'font-semibold text-gray-800';
+                problemTitle.textContent = `โจทย์ที่ ${index + 1}`;
+                
+                const problemPreviewDiv = document.createElement('div');
+                problemPreviewDiv.className = 'text-sm katex-preview';
+                renderLatex(problemPreviewDiv, prob.problemText.substring(0, 100) + (prob.problemText.length > 100 ? '...' : ''));
+
+                contentDiv.appendChild(problemTitle);
+                contentDiv.appendChild(problemPreviewDiv);
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400 hover:text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                `;
+                deleteBtn.className = 'flex-shrink-0';
+                deleteBtn.onclick = async (e) => {
+                    e.stopPropagation();
+                    if (confirm('คุณแน่ใจหรือไม่ว่าต้องการลบโจทย์นี้?')) {
+                        try {
+                            await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'problems', prob.id));
+                            showToast('ลบโจทย์เรียบร้อยแล้ว');
+                        } catch (error) {
+                            console.error("Error deleting document: ", error);
+                            showToast('เกิดข้อผิดพลาดในการลบ', true);
+                        }
+                    }
+                };
+
+                problemEl.appendChild(contentDiv);
+                problemEl.appendChild(deleteBtn);
+                problemList.appendChild(problemEl);
+            });
+        }
+
+        // --- Review Logic ---
+        function displayProblem(prob) {
+            reviewArea.classList.remove('hidden');
+            renderLatex(currentProblemDisplay, prob.problemText);
+            renderLatex(currentSolutionDisplay, prob.solutionText);
+            currentSolutionDisplay.classList.add('hidden');
+            
+            // Scroll to the review area for better visibility on mobile
+            reviewArea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        randomProblemBtn.addEventListener('click', () => {
+            if (problemsCache.length === 0) {
+                showToast("คุณยังไม่มีโจทย์ในคลัง", true);
+                return;
+            }
+            const randomIndex = Math.floor(Math.random() * problemsCache.length);
+            const randomProblem = problemsCache[randomIndex];
+            displayProblem(randomProblem);
+        });
+
+        toggleSolutionBtn.addEventListener('click', () => {
+            currentSolutionDisplay.classList.toggle('hidden');
+        });
+
+    </script>
+</body>
+</html>
